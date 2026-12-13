@@ -7,10 +7,17 @@ info:
 servers:
   - url: http://localhost:3000
 
+tags:
+  - name: Сервер
+  - name: Персонажи
+  - name: Родственные связи
+
 paths:
   /api/health:
     get:
-      summary: Проверить, что сервер работает
+      tags: [Сервер]
+      operationId: checkHealth
+      summary: Проверить доступность сервера и базы
       responses:
         '200':
           description: Сервер и база данных доступны
@@ -18,13 +25,16 @@ paths:
             application/json:
               schema:
                 type: object
+                required: [status]
                 properties:
-                  status:
-                    type: string
-                    example: ok
+                  status: { type: string, enum: [ok] }
+              example: { status: ok }
+        '503': { $ref: '#/components/responses/DatabaseBusy' }
 
   /api/genealogy:
     get:
+      tags: [Сервер]
+      operationId: getGenealogy
       summary: Получить всё семейное дерево
       responses:
         '200':
@@ -37,23 +47,10 @@ paths:
                 properties:
                   characters:
                     type: array
-                    items:
-                      type: object
-                      required: [id, name, species, description, portrait]
-                      properties:
-                        id: { type: string, example: spark }
-                        name: { type: string, example: Искра }
-                        species: { type: string, example: Веерная жаба }
-                        description: { type: string, example: Собирает светящиеся камни у тёплых ключей. }
-                        portrait: { type: integer, minimum: 0, maximum: 5, example: 2 }
+                    items: { $ref: '#/components/schemas/Character' }
                   relations:
                     type: array
-                    items:
-                      type: object
-                      required: [parent, child]
-                      properties:
-                        parent: { type: string, example: spark }
-                        child: { type: string, example: pix }
+                    items: { $ref: '#/components/schemas/Relation' }
               example:
                 characters:
                   - id: spark
@@ -67,5 +64,256 @@ paths:
                     description: У Пикса четыре световых усика.
                     portrait: 3
                 relations:
-                  - parent: spark
-                    child: pix
+                  - { parent: spark, child: pix }
+        '503': { $ref: '#/components/responses/DatabaseBusy' }
+
+  /api/characters:
+    get:
+      tags: [Персонажи]
+      operationId: listCharacters
+      summary: Получить список персонажей
+      responses:
+        '200':
+          description: Список персонажей
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/Character' }
+        '503': { $ref: '#/components/responses/DatabaseBusy' }
+    post:
+      tags: [Персонажи]
+      operationId: createCharacter
+      summary: Создать персонажа
+      description: Если передать только имя, вид и описание будут пустыми, а номер портрета будет равен 5.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              allOf:
+                - { $ref: '#/components/schemas/CharacterChanges' }
+                - type: object
+                  required: [name]
+            example: { name: Мох }
+      responses:
+        '201':
+          description: Персонаж создан
+          headers:
+            Location:
+              description: Путь к карточке созданного персонажа
+              schema: { type: string }
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Character' }
+        '400': { $ref: '#/components/responses/InvalidInput' }
+        '413': { $ref: '#/components/responses/BodyTooLarge' }
+        '415': { $ref: '#/components/responses/UnsupportedMedia' }
+        '503': { $ref: '#/components/responses/DatabaseBusy' }
+
+  /api/characters/{id}:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema: { type: string }
+        example: spark
+    get:
+      tags: [Персонажи]
+      operationId: getCharacter
+      summary: Получить карточку персонажа
+      responses:
+        '200':
+          description: Карточка персонажа
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Character' }
+        '404': { $ref: '#/components/responses/CharacterNotFound' }
+        '503': { $ref: '#/components/responses/DatabaseBusy' }
+    patch:
+      tags: [Персонажи]
+      operationId: updateCharacter
+      summary: Обновить поля карточки
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/CharacterChanges' }
+            example: { description: Живёт у тёплых ключей. }
+      responses:
+        '200':
+          description: Карточка после обновления
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Character' }
+        '400': { $ref: '#/components/responses/InvalidInput' }
+        '404': { $ref: '#/components/responses/CharacterNotFound' }
+        '413': { $ref: '#/components/responses/BodyTooLarge' }
+        '415': { $ref: '#/components/responses/UnsupportedMedia' }
+        '503': { $ref: '#/components/responses/DatabaseBusy' }
+    delete:
+      tags: [Персонажи]
+      operationId: deleteCharacter
+      summary: Удалить персонажа и все его связи
+      responses:
+        '204': { description: Персонаж удалён }
+        '404': { $ref: '#/components/responses/CharacterNotFound' }
+        '503': { $ref: '#/components/responses/DatabaseBusy' }
+
+  /api/relations:
+    get:
+      tags: [Родственные связи]
+      operationId: listRelations
+      summary: Получить список прямых связей
+      responses:
+        '200':
+          description: Список связей родитель → ребёнок
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/Relation' }
+        '503': { $ref: '#/components/responses/DatabaseBusy' }
+    post:
+      tags: [Родственные связи]
+      operationId: createRelation
+      summary: Добавить прямую связь родитель → ребёнок
+      description: Если новая связь делает прежние стрелки через поколение лишними, сервер удаляет их и возвращает в removedRelations.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/Relation' }
+            example: { parent: pix, child: ray }
+      responses:
+        '201':
+          description: Связь добавлена
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [relation, removedRelations]
+                properties:
+                  relation: { $ref: '#/components/schemas/Relation' }
+                  removedRelations:
+                    type: array
+                    items: { $ref: '#/components/schemas/Relation' }
+              example:
+                relation: { parent: pix, child: ray }
+                removedRelations:
+                  - { parent: spark, child: ray }
+        '400': { $ref: '#/components/responses/InvalidInput' }
+        '404': { $ref: '#/components/responses/CharacterNotFound' }
+        '409':
+          description: Связь с самим собой, дубликат, цикл или существующая связь через другое поколение
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+              examples:
+                self:
+                  value: { code: self_relation, message: Выберите другого персонажа. }
+                duplicate:
+                  value: { code: duplicate_relation, message: Эта связь уже есть в дереве. }
+                cycle:
+                  value: { code: ancestry_cycle, message: Такая связь замкнёт родословную в круг. }
+                indirect:
+                  value: { code: indirect_relation, message: Персонажи уже связаны через другое поколение. }
+        '413': { $ref: '#/components/responses/BodyTooLarge' }
+        '415': { $ref: '#/components/responses/UnsupportedMedia' }
+        '503': { $ref: '#/components/responses/DatabaseBusy' }
+
+  /api/relations/{parent}/{child}:
+    delete:
+      tags: [Родственные связи]
+      operationId: deleteRelation
+      summary: Удалить прямую связь
+      parameters:
+        - name: parent
+          in: path
+          required: true
+          schema: { type: string }
+          example: spark
+        - name: child
+          in: path
+          required: true
+          schema: { type: string }
+          example: pix
+      responses:
+        '204': { description: Связь удалена }
+        '404': { $ref: '#/components/responses/RelationNotFound' }
+        '503': { $ref: '#/components/responses/DatabaseBusy' }
+
+components:
+  schemas:
+    Character:
+      type: object
+      required: [id, name, species, description, portrait]
+      properties:
+        id: { type: string, example: spark }
+        name: { type: string, minLength: 1, maxLength: 35, example: Искра }
+        species: { type: string, maxLength: 60, example: Веерная жаба }
+        description: { type: string, maxLength: 400, example: Собирает светящиеся камни у тёплых ключей. }
+        portrait: { type: integer, minimum: 0, maximum: 5, example: 2 }
+    CharacterChanges:
+      type: object
+      additionalProperties: false
+      minProperties: 1
+      properties:
+        name: { $ref: '#/components/schemas/Character/properties/name' }
+        species: { $ref: '#/components/schemas/Character/properties/species' }
+        description: { $ref: '#/components/schemas/Character/properties/description' }
+        portrait: { $ref: '#/components/schemas/Character/properties/portrait' }
+    Relation:
+      type: object
+      additionalProperties: false
+      required: [parent, child]
+      properties:
+        parent: { type: string, pattern: '^[A-Za-z0-9-]{1,64}$', example: spark }
+        child: { type: string, pattern: '^[A-Za-z0-9-]{1,64}$', example: pix }
+    Error:
+      type: object
+      required: [code, message]
+      properties:
+        code: { type: string }
+        message: { type: string }
+  responses:
+    InvalidInput:
+      description: Некорректный JSON или значения полей
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
+          example: { code: invalid_input, message: Укажите имя персонажа. }
+    CharacterNotFound:
+      description: Персонаж не найден
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
+          example: { code: character_not_found, message: Персонаж не найден. }
+    RelationNotFound:
+      description: Родственная связь не найдена
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
+          example: { code: relation_not_found, message: Родственная связь не найдена. }
+    BodyTooLarge:
+      description: Тело запроса больше 16 КиБ
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
+          example: { code: body_too_large, message: Тело запроса слишком большое. }
+    UnsupportedMedia:
+      description: Ожидается application/json
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
+          example: { code: unsupported_media_type, message: Отправьте данные в формате JSON. }
+    DatabaseBusy:
+      description: SQLite временно занята
+      headers:
+        Retry-After:
+          description: Сколько секунд подождать перед повтором запроса
+          schema: { type: integer, example: 1 }
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
+          example: { code: database_busy, message: База занята. Повторите запрос. }

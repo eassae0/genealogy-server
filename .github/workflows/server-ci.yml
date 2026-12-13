@@ -20,7 +20,6 @@ jobs:
       - run: npm ci
       - run: npm test
 
-
   pages:
     needs: test
     if: github.event_name == 'push'
@@ -37,3 +36,20 @@ jobs:
         with:
           path: docs
       - uses: actions/deploy-pages@v4
+
+  docker:
+    needs: test
+    if: github.event_name == 'push'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/checkout@v6
+      - uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - run: docker build -t ghcr.io/eassae0/genealogy-server:latest .
+      - run: docker push ghcr.io/eassae0/genealogy-server:latest

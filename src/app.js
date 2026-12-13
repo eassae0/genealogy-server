@@ -18,7 +18,7 @@ function bodyOf(request) {
   return request.body;
 }
 
-function characterFieldsrequest, partial = false) {
+function characterFields(request, partial = false) {
   const body = bodyOf(request);
   const keys = Object.keys(body);
   if (keys.some((key) => !fields.includes(key))) throw invalid('Неизвестное поле персонажа.');

@@ -1,0 +1,24 @@
+openapi: 3.0.3
+
+info:
+  title: Genealogy API
+  version: 0.1.0
+
+servers:
+  - url: http://localhost:3000
+
+paths:
+  /api/health:
+    get:
+      summary: Проверить, что сервер работает
+      responses:
+        '200':
+          description: Сервер и база данных доступны
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  status:
+                    type: string
+                    example: ok

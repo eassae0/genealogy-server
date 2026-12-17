@@ -253,7 +253,7 @@ components:
         name: { type: string, minLength: 1, maxLength: 35, example: Искра }
         species: { type: string, maxLength: 60, example: Веерная жаба }
         description: { type: string, maxLength: 400, example: Собирает светящиеся камни у тёплых ключей. }
-        portrait: { type: integer, minimum: 0, maximum: 5, example: 2 }
+        portrait: { type: integer, minimum: 0, maximum: 35, example: 2 }
     CharacterChanges:
       type: object
       additionalProperties: false

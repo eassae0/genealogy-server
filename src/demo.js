@@ -1,4 +1,4 @@
-export const characters = [
+const originalCharacters = [
   { id: 'spike', name: 'Шип', species: 'Угольная жаба', description: 'Освещает путь янтарными усиками.', portrait: 0 },
   { id: 'luma', name: 'Лума', species: 'Гребенчатая жаба', description: 'Во время дождя её спинной гребень светится зелёным.', portrait: 1 },
   { id: 'spark', name: 'Искра', species: 'Веерная жаба', description: 'Собирает светящиеся камни у тёплых ключей.', portrait: 2 },
@@ -6,9 +6,81 @@ export const characters = [
   { id: 'ray', name: 'Лучик', species: 'Янтарная жаба', description: 'Предпочитает открытые тёплые камни.', portrait: 4 },
 ];
 
-export const relations = [
+const originalRelations = [
   { parent: 'spike', child: 'spark' },
   { parent: 'luma', child: 'spark' },
   { parent: 'spark', child: 'pix' },
   { parent: 'spark', child: 'ray' },
 ];
+
+const additions = [
+  { id: 'toad-18', name: 'Рубин', species: 'Рубиновая жаба', portrait: 24, description: 'Как у Шипа, над тёмно-красной спиной покачиваются круглые огоньки.' },
+  { id: 'toad-22', name: 'Сумрак', species: 'Сумеречная жаба', portrait: 28, description: 'На угольной спине особенно хорошо видны четыре светлых фонарика.' },
+  { id: 'toad-3', name: 'Златик', species: 'Золотистая жаба', portrait: 9, description: 'На концах усиков горят золотые шарики. По вечерам их видно с другого берега.' },
+  { id: 'toad-14', name: 'Терн', species: 'Игольчатая жаба', portrait: 20, description: 'Вместо круглых огоньков на бордовой спине светятся кончики иголок.' },
+  { id: 'toad-8', name: 'Капля', species: 'Капельная жаба', portrait: 14, description: 'На тёмной коже мерцают голубые пятна в тон огонькам усиков.' },
+  { id: 'toad-11', name: 'Факел', species: 'Пламенная жаба', portrait: 17, description: 'Золотые фонарики заострились и похожи на язычки пламени.' },
+  { id: 'toad-28', name: 'Бусинка', species: 'Жемчужная жаба', portrait: 34, description: 'Круглые фонарики, как у Пикса, переливаются перламутром.' },
+  { id: 'toad-25', name: 'Вьюнок', species: 'Вьюнковая жаба', portrait: 31, description: 'Голубые усики завиваются кольцами, когда жаба ныряет.' },
+  { id: 'toad-0', name: 'Бриз', species: 'Нитчатая жаба', portrait: 6, description: 'Усы вытянулись в тонкие нити и дрожат от малейшего ветерка.' },
+  { id: 'toad-6', name: 'Крошка', species: 'Крапчатая жаба', portrait: 12, description: 'Жемчужные огоньки светятся прямо на спине, без длинных стебельков.' },
+  { id: 'toad-16', name: 'Иней', species: 'Снежная жаба', portrait: 22, description: 'На светлой крапчатой спине выросли тонкие ледяные веточки.' },
+  { id: 'toad-21', name: 'Полоска', species: 'Полосатая жаба', portrait: 27, description: 'От Лучика достались янтарный окрас и длинные узкие перепонки за глазами.' },
+  { id: 'toad-26', name: 'Топаз', species: 'Кристальная жаба', portrait: 32, description: 'На золотистой спине вдоль тёмных полос тянется ряд янтарных кристаллов.' },
+  { id: 'toad-5', name: 'Медянка', species: 'Медная жаба', portrait: 11, description: 'Длинные перепонки цвета меди складываются вдоль спины перед прыжком.' },
+  { id: 'toad-15', name: 'Сота', species: 'Медовая жаба', portrait: 21, description: 'Янтарные пластинки гребня плотно прилегают друг к другу, как пчелиные соты.' },
+  { id: 'toad-29', name: 'Магма', species: 'Вулканическая жаба', portrait: 35, description: 'Медные перепонки стали ярко-оранжевыми. В сумерках они похожи на потоки лавы.' },
+  { id: 'toad-2', name: 'Парус', species: 'Алая жаба', portrait: 8, description: 'Огненные перепонки срослись в один большой красный парус.' },
+  { id: 'toad-24', name: 'Зорька', species: 'Рассветная жаба', portrait: 30, description: 'Светло-розовый веер раскрывается на рассвете, как у Искры.' },
+  { id: 'toad-7', name: 'Орхидея', species: 'Цветочная жаба', portrait: 13, description: 'Лепестки на спине собираются в один крупный розовый цветок.' },
+  { id: 'toad-4', name: 'Астра', species: 'Лепестковая жаба', portrait: 10, description: 'Розовый веер стал лиловым, но на нём остались светлые жилки.' },
+  { id: 'toad-27', name: 'Мотылёк', species: 'Крылатая жаба', portrait: 33, description: 'Лиловые перепонки покрыты светящимися точками и напоминают крылья бабочки.' },
+  { id: 'toad-20', name: 'Пёрышко', species: 'Перьевая жаба', portrait: 26, description: 'Лиловые лепестки рассеклись на мягкие перья.' },
+  { id: 'toad-9', name: 'Мята', species: 'Волнистая жаба', portrait: 15, description: 'Зелёный гребень идёт волнами от затылка до самых задних лап.' },
+  { id: 'toad-17', name: 'Хвоя', species: 'Хвойная жаба', portrait: 23, description: 'Зелёный гребень разделился на узкие веточки с парными листочками.' },
+  { id: 'toad-23', name: 'Листок', species: 'Жилковая жаба', portrait: 29, description: 'В зелёном веере проступает золотистая сетка жилок.' },
+  { id: 'toad-12', name: 'Вайя', species: 'Папоротниковая жаба', portrait: 18, description: 'Зелёные веточки на спине сворачиваются в спираль перед дождём.' },
+  { id: 'toad-13', name: 'Лазурь', species: 'Златокрылая жаба', portrait: 19, description: 'Тонкие золотые жилки рассекают синие перепонки.' },
+  { id: 'toad-1', name: 'Почка', species: 'Ростковая жаба', portrait: 7, description: 'На месте резных листьев весной распускаются круглые листочки.' },
+  { id: 'toad-10', name: 'Скала', species: 'Скалистая жаба', portrait: 16, description: 'Острые зубцы гребня отливают синим в лунном свете.' },
+  { id: 'toad-19', name: 'Прибой', species: 'Приливная жаба', portrait: 25, description: 'Между синими зубцами натянута перепонка, похожая на гребень волны.' },
+];
+const branches = [
+  { parent: 'toad-25', child: 'toad-0' },
+  { parent: 'toad-12', child: 'toad-1' },
+  { parent: 'toad-29', child: 'toad-2' },
+  { parent: 'toad-18', child: 'toad-3' },
+  { parent: 'toad-24', child: 'toad-4' },
+  { parent: 'toad-21', child: 'toad-5' },
+  { parent: 'toad-28', child: 'toad-6' },
+  { parent: 'toad-24', child: 'toad-7' },
+  { parent: 'toad-22', child: 'toad-8' },
+  { parent: 'luma', child: 'toad-9' },
+  { parent: 'luma', child: 'toad-10' },
+  { parent: 'toad-3', child: 'toad-11' },
+  { parent: 'toad-17', child: 'toad-12' },
+  { parent: 'toad-23', child: 'toad-13' },
+  { parent: 'toad-18', child: 'toad-14' },
+  { parent: 'toad-26', child: 'toad-15' },
+  { parent: 'toad-6', child: 'toad-16' },
+  { parent: 'toad-9', child: 'toad-17' },
+  { parent: 'spike', child: 'toad-18' },
+  { parent: 'toad-10', child: 'toad-19' },
+  { parent: 'toad-4', child: 'toad-20' },
+  { parent: 'ray', child: 'toad-21' },
+  { parent: 'toad-18', child: 'toad-22' },
+  { parent: 'toad-9', child: 'toad-23' },
+  { parent: 'spark', child: 'toad-24' },
+  { parent: 'toad-8', child: 'toad-25' },
+  { parent: 'ray', child: 'toad-26' },
+  { parent: 'toad-4', child: 'toad-27' },
+  { parent: 'pix', child: 'toad-28' },
+  { parent: 'toad-5', child: 'toad-29' },
+];
+
+const base = originalCharacters;
+const characters = [
+  ...base.slice(0, 2), ...additions.slice(0, 4), ...base.slice(2), ...additions.slice(4),
+];
+export { characters, originalCharacters, originalRelations };
+export const relations = [...originalRelations, ...branches];

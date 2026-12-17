@@ -2,7 +2,7 @@ import { randomUUID } from 'node:crypto';
 import { mkdirSync } from 'node:fs';
 import { dirname } from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
-import { characters, relations } from './demo.js';
+import { characters, relations, originalCharacters, originalRelations } from './demo.js';
 
 export class ApiError extends Error {
   constructor(status, code, message) {
@@ -39,7 +39,7 @@ export function openStore(filename) {
       name TEXT NOT NULL,
       species TEXT NOT NULL,
       description TEXT NOT NULL,
-      portrait INTEGER NOT NULL CHECK (portrait BETWEEN 0 AND 5)
+      portrait INTEGER NOT NULL CHECK (portrait BETWEEN 0 AND 35)
     );
     CREATE TABLE IF NOT EXISTS relations (
       parent TEXT NOT NULL REFERENCES characters(id) ON DELETE CASCADE,
@@ -50,6 +50,36 @@ export function openStore(filename) {
     CREATE INDEX IF NOT EXISTS relations_by_child ON relations(child);
     CREATE TABLE IF NOT EXISTS initial_setup (id INTEGER PRIMARY KEY CHECK (id = 1));
   `);
+  // SQLite cannot widen a CHECK constraint in place. Keep relations intact during the swap.
+  if (database.prepare('PRAGMA user_version').get().user_version === 0) {
+    database.exec('PRAGMA foreign_keys = OFF');
+    try {
+      transaction(() => {
+        if (database.prepare('PRAGMA user_version').get().user_version !== 0) return;
+        if (database.prepare('SELECT 1 FROM initial_setup').get()) {
+          const oldCards = database.prepare('SELECT * FROM characters ORDER BY rowid').all();
+          const oldEdges = database.prepare('SELECT parent, child FROM relations ORDER BY rowid').all();
+          database.exec(`
+            CREATE TABLE expanded (
+              id TEXT PRIMARY KEY NOT NULL, name TEXT NOT NULL, species TEXT NOT NULL,
+              description TEXT NOT NULL, portrait INTEGER NOT NULL CHECK (portrait BETWEEN 0 AND 35)
+            );
+            INSERT INTO expanded SELECT * FROM characters;
+            DROP TABLE characters;
+            ALTER TABLE expanded RENAME TO characters;
+          `);
+          if (JSON.stringify(oldCards) === JSON.stringify(originalCharacters)
+              && JSON.stringify(oldEdges) === JSON.stringify(originalRelations)) {
+            database.exec('DELETE FROM relations; DELETE FROM characters; DELETE FROM initial_setup');
+          }
+          if (database.prepare('PRAGMA foreign_key_check').get()) throw new Error('Invalid genealogy');
+        }
+        database.exec('PRAGMA user_version = 1');
+      });
+    } finally {
+      database.exec('PRAGMA foreign_keys = ON');
+    }
+  }
   const statements = {
     characters: database.prepare('SELECT * FROM characters ORDER BY rowid'),
     findCharacter: database.prepare('SELECT * FROM characters WHERE id = ?'),

@@ -36,8 +36,8 @@ function characterFields(request, partial = false) {
     throw invalid('Укажите имя персонажа.');
   }
   if (Object.hasOwn(body, 'portrait')) {
-    if (!Number.isInteger(body.portrait) || body.portrait < 0 || body.portrait > 5) {
-      throw invalid('Номер портрета должен быть целым числом от 0 до 5.');
+    if (!Number.isInteger(body.portrait) || body.portrait < 0 || body.portrait > 35) {
+      throw invalid('Номер портрета должен быть целым числом от 0 до 35.');
     }
     result.portrait = body.portrait;
   }

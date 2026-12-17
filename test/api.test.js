@@ -30,8 +30,8 @@ test('serves the seeded genealogy and allows the configured browser origins', as
   const request = await api(t);
   assert.deepEqual((await request('/health')).data, { status: 'ok' });
   const { data } = await request('/genealogy');
-  assert.equal(data.characters.length, 5);
-  assert.equal(data.relations.length, 4);
+  assert.equal(data.characters.length, 35);
+  assert.equal(data.relations.length, 34);
   const preflight = await request('/relations', 'OPTIONS', undefined, { Origin: 'https://eassae0.github.io' });
   assert.equal(preflight.status, 204);
   assert.equal(preflight.headers.get('access-control-allow-origin'), 'https://eassae0.github.io');
@@ -41,7 +41,7 @@ test('serves the seeded genealogy and allows the configured browser origins', as
 test('creates, updates and deletes a character and removes their edges', async (t) => {
   const request = await api(t);
   assert.equal((await request('/characters', 'POST', { name: ' ' })).status, 400);
-  assert.equal((await request('/characters', 'POST', { name: 'Мох', portrait: 6 })).status, 400);
+  assert.equal((await request('/characters', 'POST', { name: 'Мох', portrait: 36 })).status, 400);
   const created = await request('/characters', 'POST', { name: ' Мох ' });
   assert.equal(created.status, 201);
   assert.equal(created.data.name, 'Мох');
